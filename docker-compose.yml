@@ -3,12 +3,13 @@ version: '3.8'
 services:
   postgres:
     image: postgres:16
+    container_name: csv_analyzer_postgres
     environment:
       POSTGRES_DB: csv_analyzer_db
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
     ports:
-      - "5432:5432"
+      - "5433:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -22,6 +23,7 @@ services:
 
   rabbitmq:
     image: rabbitmq:4-management
+    container_name: csv_analyzer_rabbitmq
     environment:
       RABBITMQ_DEFAULT_USER: admin
       RABBITMQ_DEFAULT_PASS: admin
