@@ -3,6 +3,8 @@ from django.db.models import Sum, Avg, Count
 import pandas as pd
 from decimal import Decimal
 import logging
+from channels.layers import get_channel_layer
+from asgiref.sync import async_to_sync
 
 from .models import Part, QuoteLineItem, CsvResult
 
@@ -21,6 +23,8 @@ def process_csv_file(self, file_path, file_name):
     Returns:
         dict: Processing results summary
     """
+    channel_layer = get_channel_layer()
+
     try:
         # Read CSV file
         df = pd.read_csv(file_path)
@@ -104,6 +108,18 @@ def process_csv_file(self, file_path, file_name):
             f"Successfully processed {results_created} stock codes from {file_name}"
         )
 
+        # Send WebSocket notification on success
+        async_to_sync(channel_layer.group_send)(
+            "csv_processing",
+            {
+                "type": "csv_processing_complete",
+                "task_id": self.request.id,
+                "file_name": file_name,
+                "results_created": results_created,
+                "status": "completed",
+            },
+        )
+
         return {
             "status": "completed",
             "results_created": results_created,
@@ -112,4 +128,17 @@ def process_csv_file(self, file_path, file_name):
 
     except Exception as e:
         logger.error(f"Error processing CSV file {file_name}: {str(e)}")
+
+        # Send WebSocket notification on error
+        async_to_sync(channel_layer.group_send)(
+            "csv_processing",
+            {
+                "type": "csv_processing_error",
+                "task_id": self.request.id,
+                "file_name": file_name,
+                "error": str(e),
+                "status": "failed",
+            },
+        )
+
         raise
