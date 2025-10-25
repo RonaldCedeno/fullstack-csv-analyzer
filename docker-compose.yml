@@ -21,6 +21,20 @@ services:
     networks:
       - csv_analyzer_network
 
+  redis:
+    image: redis:8-alpine
+    container_name: csv_analyzer_redis
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - csv_analyzer_network
+      
   rabbitmq:
     image: rabbitmq:4-management
     container_name: csv_analyzer_rabbitmq
