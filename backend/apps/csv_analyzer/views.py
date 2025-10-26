@@ -33,7 +33,8 @@ class PartViewSet(viewsets.ModelViewSet):
         filters.SearchFilter,
         filters.OrderingFilter,
     ]
-    search_fields = ["stock_code", "description"]
+    filterset_fields = ["stock_code"]
+    search_fields = ["stock_code"]
     ordering_fields = ["created_at", "stock_code"]
     ordering = ["stock_code"]
 
