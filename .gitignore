@@ -11,6 +11,7 @@ venv/
 db.sqlite3
 *.log
 test_websocket.py
+test_simple.py
 test.csv
 
 # Node
