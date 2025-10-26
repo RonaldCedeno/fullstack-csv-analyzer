@@ -5,7 +5,7 @@ from .views import (
     PartViewSet,
     QuoteLineItemViewSet,
     CsvResultViewSet,
-    UploadCsvView,
+    UploadCsvViewSet,
 )
 
 router = DefaultRouter()
@@ -13,8 +13,8 @@ router.register(r"parts", PartViewSet, basename="part")
 router.register(r"quotes", QuoteViewSet, basename="quote")
 router.register(r"quote-line-items", QuoteLineItemViewSet, basename="quotelineitem")
 router.register(r"csv-results", CsvResultViewSet, basename="csvresult")
+router.register(r"upload-csv", UploadCsvViewSet, basename="uploadcsv")
 
 urlpatterns = [
-    path("upload-csv/", UploadCsvView.as_view(), name="upload-csv"),
     path("", include(router.urls)),
 ]

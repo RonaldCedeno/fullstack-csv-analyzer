@@ -108,18 +108,16 @@ class CsvResultViewSet(viewsets.ReadOnlyModelViewSet):
         return queryset
 
 
-class UploadCsvView(APIView):
+class UploadCsvViewSet(viewsets.ViewSet):
     """
-    API endpoint for uploading CSV files.
-    POST /api/upload-csv/
+    ViewSet for uploading CSV files.
+    Supports POST /upload-csv/ via the create action.
     """
 
     parser_classes = [MultiPartParser, FormParser]
 
-    def post(self, request, *args, **kwargs):
-        """
-        Handle CSV file upload.
-        """
+    def create(self, request):
+        """Handle CSV file upload."""
         serializer = CsvUploadSerializer(data=request.data)
 
         if not serializer.is_valid():
