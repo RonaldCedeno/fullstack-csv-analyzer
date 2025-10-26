@@ -10,6 +10,8 @@ venv/
 .env
 db.sqlite3
 *.log
+test_websocket.py
+test.csv
 
 # Node
 node_modules/
