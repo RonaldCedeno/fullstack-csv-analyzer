@@ -8,6 +8,7 @@ env/
 venv/
 *.egg-info/
 .env
+*.env.docker
 db.sqlite3
 *.log
 test_websocket.py

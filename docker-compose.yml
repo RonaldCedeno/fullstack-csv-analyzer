@@ -1,40 +1,39 @@
-version: '3.8'
-
 services:
+  # PostgreSQL Database
   postgres:
     image: postgres:16
     container_name: csv_analyzer_postgres
-    environment:
-      POSTGRES_DB: csv_analyzer_db
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
-    ports:
-      - "5433:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
+    env_file:
+      - ./backend/.env.docker
+    ports:
+      - "5433:5432"  # External:Internal (avoid conflict with local PostgreSQL)
+    networks:
+      - csv_analyzer_network
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 10s
       timeout: 5s
       retries: 5
     restart: unless-stopped
-    networks:
-      - csv_analyzer_network
 
+  # Redis (Celery result backend + Channels layer)
   redis:
     image: redis:8-alpine
     container_name: csv_analyzer_redis
     ports:
       - "6379:6379"
+    networks:
+      - csv_analyzer_network
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 10s
       timeout: 5s
       retries: 5
     restart: unless-stopped
-    networks:
-      - csv_analyzer_network
-      
+
+  # RabbitMQ (Celery broker)
   rabbitmq:
     image: rabbitmq:4-management
     container_name: csv_analyzer_rabbitmq
@@ -42,19 +41,70 @@ services:
       RABBITMQ_DEFAULT_USER: admin
       RABBITMQ_DEFAULT_PASS: admin
     ports:
-      - "5672:5672"
-      - "15672:15672"
+      - "5672:5672"   # AMQP protocol
+      - "15672:15672" # Management UI
+    networks:
+      - csv_analyzer_network
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "ping"]
       interval: 10s
       timeout: 5s
       retries: 5
     restart: unless-stopped
+
+  # Django Backend (Daphne ASGI server)
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: csv_analyzer_backend
+    command: daphne -b 0.0.0.0 -p 8000 config.asgi:application
+    volumes:
+      - ./backend:/app
+      - static_volume:/app/staticfiles
+      - media_volume:/app/media
+    ports:
+      - "8000:8000"
+    env_file:
+      - ./backend/.env.docker
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
     networks:
       - csv_analyzer_network
+    restart: unless-stopped
+
+  # Celery Worker
+  celery:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: csv_analyzer_celery
+    command: celery -A config worker --loglevel=info
+    volumes:
+      - ./backend:/app
+      - media_volume:/app/media
+    env_file:
+      - ./backend/.env.docker
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - csv_analyzer_network
+    restart: unless-stopped
 
 volumes:
   postgres_data:
+  static_volume:
+  media_volume:
 
 networks:
   csv_analyzer_network:
