@@ -6,7 +6,7 @@ from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework import filters
 from django.core.files.storage import default_storage
 from django.core.files.base import ContentFile
-import os
+from rest_framework.views import APIView
 import pandas as pd
 
 from .models import Quote, Part, QuoteLineItem, CsvResult
@@ -107,13 +107,18 @@ class CsvResultViewSet(viewsets.ReadOnlyModelViewSet):
 
         return queryset
 
-    @action(
-        detail=False, methods=["post"], parser_classes=[MultiPartParser, FormParser]
-    )
-    def upload_csv(self, request):
+
+class UploadCsvView(APIView):
+    """
+    API endpoint for uploading CSV files.
+    POST /api/upload-csv/
+    """
+
+    parser_classes = [MultiPartParser, FormParser]
+
+    def post(self, request, *args, **kwargs):
         """
-        Endpoint to upload CSV file.
-        POST /api/csv-results/upload-csv/
+        Handle CSV file upload.
         """
         serializer = CsvUploadSerializer(data=request.data)
 
