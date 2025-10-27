@@ -22,6 +22,8 @@
 - [Testing](#-testing)
 - [CI/CD](#-cicd)
 - [Development](#-development)
+- [Configuration](#-configuration)
+- [Troubleshooting](#-troubleshooting)
 
 ---
 
@@ -148,20 +150,45 @@ git clone https://github.com/RonaldCedeno/fullstack-csv-analyzer.git
 cd fullstack-csv-analyzer
 ```
 
-### 2. Start Backend Services (Docker)
+### 2. Create Environment File
+
+Create the `.env.docker` file (required by Docker Compose):
 
 ```bash
-# Start all backend services in detached mode
+# On Windows (CMD)
+type nul > backend\.env.docker
+
+# On Linux/Mac
+touch backend/.env.docker
+```
+
+**Note**: The `.env.docker` file can be left empty - Docker Compose will use default values specified in `docker-compose.yml`.
+
+### 3. Start Backend Services (Docker)
+
+```bash
+# Option 1: Start in detached mode (runs in background)
 docker-compose up -d
 
+# Option 2: Start without detached mode (see console output)
+docker-compose up
+```
+
+**Tip**: Use `docker-compose up` (without `-d`) to see all container logs and startup progress in real-time. Use `Ctrl+C` to stop all services when running in foreground mode.
+
+```bash
 # Check services status
 docker-compose ps
 
-# View logs (optional)
+# View logs for all services
+docker-compose logs -f
+
+# View logs for specific service
 docker-compose logs -f backend
+docker-compose logs -f celery
 ```
 
-### 3. Seed Database (Optional)
+### 4. Seed Database (Optional)
 
 Load sample data for testing:
 
@@ -171,7 +198,7 @@ docker-compose exec backend python manage.py seed_database
 
 This command loads sample parts, quotes, and quote line items from `backend/fixtures/sample.csv`.
 
-### 4. Start Frontend (Local Development)
+### 5. Start Frontend (Local Development)
 
 ```bash
 cd frontend
@@ -179,14 +206,14 @@ npm install
 npm run dev
 ```
 
-### 5. Access Application
+### 6. Access Application
 
 - **Frontend**: http://localhost:5173
 - **Backend API**: http://localhost:8000/api
 - **Django Admin**: http://localhost:8000/admin (create admin user first)
 - **RabbitMQ Management**: http://localhost:15672 (admin/admin)
 
-### 6. Stop Services
+### 7. Stop Services
 
 ```bash
 # Stop all services
@@ -565,6 +592,29 @@ REDIS_PORT=6379
 - Docker Compose reads from `.env.docker`
 - Local development reads from `.env`
 - Both are optional and will use defaults if not provided
+
+---
+
+## 🔧 Troubleshooting
+
+### Container Exits Immediately
+
+**Problem**: Containers start and exit immediately with code 255 or similar.
+
+**Solutions**:
+- Check logs: `docker-compose logs backend` or `docker-compose logs celery`
+- Rebuild without cache: `docker-compose build --no-cache backend celery`
+- Ensure `.env.docker` file exists (can be empty)
+
+### Services Won't Start
+
+**Problem**: Services fail to start or are unhealthy.
+
+**Solutions**:
+- Check if ports are already in use (PostgreSQL: 5433, Redis: 6379, RabbitMQ: 5672, 15672, Backend: 8000)
+- Stop conflicting services: `docker ps` to see running containers
+- Check Docker Desktop is running (Windows/Mac)
+- Try `docker-compose down -v` to remove volumes and start fresh
 
 ---
 

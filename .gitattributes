@@ -1,0 +1,22 @@
+# Ensure shell scripts always use LF line endings
+*.sh text eol=lf
+*.bash text eol=lf
+
+# Python files should use LF
+*.py text eol=lf
+
+# Docker files should use LF
+*Dockerfile text eol=lf
+*.dockerfile text eol=lf
+docker-compose*.yml text eol=lf
+
+# Configuration files
+.env* text eol=lf
+*.ini text eol=lf
+*.toml text eol=lf
+
+# Windows scripts (keep CRLF)
+*.ps1 text eol=crlf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
