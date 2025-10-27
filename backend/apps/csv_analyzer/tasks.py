@@ -1,5 +1,5 @@
 from celery import shared_task
-from django.db.models import Sum, Avg, Count
+from django.db.models import Sum, F
 import pandas as pd
 from decimal import Decimal
 import logging
@@ -15,6 +15,15 @@ logger = logging.getLogger(__name__)
 def process_csv_file(self, file_path, file_name):
     """
     Process CSV file and analyze stock codes.
+    
+    This task:
+    1. Reads a CSV file containing stock_code column
+    2. For each unique stock_code:
+       - Checks if Part exists in database
+       - Finds all QuoteLineItems associated with that part
+       - Calculates: number of distinct quotes, total price, average price
+    3. Stores results in CsvResult table
+    4. Sends WebSocket notification when complete
 
     Args:
         file_path: Path to the uploaded CSV file
@@ -33,7 +42,7 @@ def process_csv_file(self, file_path, file_name):
         if "stock_code" not in df.columns:
             raise ValueError("CSV file must contain 'stock_code' column")
 
-        # Remove duplicates and get unique stock codes
+        # Remove duplicates and get unique stock codes to process
         stock_codes = df["stock_code"].unique()
 
         results_created = 0
@@ -44,11 +53,11 @@ def process_csv_file(self, file_path, file_name):
             if pd.isna(stock_code) or stock_code == "":
                 continue
 
-            # Find the Part with this stock_code
+            # Step 1: Find the Part with this stock_code in database
             try:
                 part = Part.objects.get(stock_code=stock_code)
             except Part.DoesNotExist:
-                # If part doesn't exist, create result with zeros
+                # Part not found: create result with zeros
                 CsvResult.objects.create(
                     stock_code=stock_code,
                     quotes_found=0,
@@ -59,11 +68,11 @@ def process_csv_file(self, file_path, file_name):
                 results_created += 1
                 continue
 
-            # Get all QuoteLineItems for this part
+            # Step 2: Get all QuoteLineItems for this part
             quote_line_items = QuoteLineItem.objects.filter(part=part)
 
             if not quote_line_items.exists():
-                # No quotes found for this part
+                # Part exists but has no quotes: create result with zeros
                 CsvResult.objects.create(
                     stock_code=stock_code,
                     quotes_found=0,
@@ -74,17 +83,31 @@ def process_csv_file(self, file_path, file_name):
                 results_created += 1
                 continue
 
-            # Calculate statistics
+            # Step 3: Calculate statistics
+            # Count distinct quotes (same quote can have multiple line items for same part)
             quotes_count = quote_line_items.values("quote").distinct().count()
 
-            aggregated = quote_line_items.aggregate(
-                total=Sum("price"), average=Avg("price")
+            # Calculate total value: sum of (quantity × price) for all quote line items
+            # This represents the total monetary value of all quotes for this part
+            total_value = quote_line_items.aggregate(
+                total=Sum(F("quantity") * F("price"))
+            )["total"] or Decimal("0.00")
+
+            # Calculate total quantity: sum of all quantities
+            total_quantity = quote_line_items.aggregate(
+                total_qty=Sum("quantity")
+            )["total_qty"] or 0
+
+            # Calculate average price: total_value / total_quantity
+            # This is the weighted average price per unit
+            avg_price = (
+                total_value / Decimal(total_quantity) if total_quantity > 0 else Decimal("0.00")
             )
 
-            total_price = aggregated["total"] or Decimal("0.00")
-            avg_price = aggregated["average"] or Decimal("0.00")
+            # Store total_value as total_price
+            total_price = total_value
 
-            # Create result record
+            # Step 4: Create result record in CsvResult table
             CsvResult.objects.create(
                 stock_code=stock_code,
                 quotes_found=quotes_count,
