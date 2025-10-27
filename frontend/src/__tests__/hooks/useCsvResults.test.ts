@@ -61,7 +61,7 @@ describe('useCsvResults Hook - Business Logic', () => {
         isFetching: false,
         error: null,
         refetch: vi.fn(),
-      } as any);
+      } as unknown as ReturnType<typeof useGetCsvResultsQuery>);
 
       const { result } = renderHook(() => useCsvResults());
 
@@ -75,7 +75,7 @@ describe('useCsvResults Hook - Business Logic', () => {
         isFetching: false,
         error: null,
         refetch: vi.fn(),
-      } as any);
+      } as unknown as ReturnType<typeof useGetCsvResultsQuery>);
 
       const { result } = renderHook(() => useCsvResults());
 
@@ -89,7 +89,7 @@ describe('useCsvResults Hook - Business Logic', () => {
         isFetching: false,
         error: null,
         refetch: vi.fn(),
-      } as any);
+      } as unknown as ReturnType<typeof useGetCsvResultsQuery>);
 
       const { result } = renderHook(() => useCsvResults());
 
@@ -103,7 +103,7 @@ describe('useCsvResults Hook - Business Logic', () => {
         isFetching: false,
         error: null,
         refetch: vi.fn(),
-      } as any);
+      } as unknown as ReturnType<typeof useGetCsvResultsQuery>);
 
       const { result } = renderHook(() => useCsvResults());
 
@@ -119,7 +119,7 @@ describe('useCsvResults Hook - Business Logic', () => {
         isFetching: false,
         error: null,
         refetch: vi.fn(),
-      } as any);
+      } as unknown as ReturnType<typeof useGetCsvResultsQuery>);
 
       const { result } = renderHook(() => useCsvResults());
       
@@ -138,7 +138,7 @@ describe('useCsvResults Hook - Business Logic', () => {
         isFetching: false,
         error: null,
         refetch: vi.fn(),
-      } as any);
+      } as unknown as ReturnType<typeof useGetCsvResultsQuery>);
 
       const { result } = renderHook(() => useCsvResults());
       
