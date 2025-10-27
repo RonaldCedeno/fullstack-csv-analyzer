@@ -68,6 +68,21 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
+      - name: Create temporary .env.docker for CI
+        run: |
+          cat > backend/.env.docker << EOF
+          DEBUG=False
+          SECRET_KEY=ci-test-secret-key-not-for-production
+          DATABASE_URL=postgresql://postgres:postgres@postgres:5432/csv_analyzer
+          CELERY_BROKER_URL=amqp://admin:admin@rabbitmq:5672//
+          CELERY_RESULT_BACKEND=redis://redis:6379/0
+          CHANNEL_LAYERS_HOST=redis://redis:6379/1
+          ALLOWED_HOSTS=*
+          POSTGRES_DB=csv_analyzer
+          POSTGRES_USER=postgres
+          POSTGRES_PASSWORD=postgres
+          EOF
+
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
